@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1687CAMP キャンプ場マップ｜行った8件と行きたい2件</title>
+<meta name="description" content="広島在住、車椅子の長女と行く家族キャンプ。行ったキャンプ場8件と行きたい2件を、車椅子目線のメモ付きで地図にまとめました。">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  * { box-sizing: border-box; }
+  body { background:#1a1a1a; color:#f0f0f0; font-family:'Helvetica Neue', Arial, sans-serif; margin:0; padding:15px; }
+  .container { max-width:760px; margin:0 auto; }
+  h1 { color:#ff9800; text-align:center; font-size:1.5em; margin-bottom:5px; }
+  .sub { text-align:center; color:#aaa; font-size:0.9em; margin-top:0; line-height:1.7; }
+  #map { height:420px; border-radius:12px; margin:15px 0; border:2px solid #444; }
+  .legend { display:flex; gap:16px; justify-content:center; font-size:0.9em; color:#ccc; margin-bottom:15px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  h2 { font-size:1.1em; color:#ffb74d; border-bottom:2px solid #444; padding-bottom:5px; margin-top:28px; }
+  .card { background:#2a2a2a; border-radius:12px; padding:16px 18px; margin-bottom:12px; box-shadow:0 4px 15px rgba(0,0,0,0.5); }
+  .card h3 { margin:0 0 4px; font-size:1.05em; }
+  .addr { color:#999; font-size:0.85em; margin:0 0 8px; }
+  .memo { line-height:1.8; font-size:0.95em; margin:0 0 8px; }
+  .wheel { background:#333; border-left:4px solid #ff9800; padding:8px 12px; border-radius:6px; font-size:0.9em; line-height:1.7; margin:0 0 10px; }
+  .links a { color:#ffb74d; text-decoration:none; font-size:0.9em; margin-right:14px; }
+  .links a:hover { text-decoration:underline; }
+  .badge { font-size:0.75em; padding:2px 8px; border-radius:10px; vertical-align:2px; margin-left:8px; }
+  .visited { background:#2e7d32; color:#fff; }
+  .wishlist { background:#1565c0; color:#fff; }
+  .note-link { display:block; text-align:center; background:#ff9800; color:#1a1a1a; font-weight:bold; padding:15px; border-radius:8px; text-decoration:none; margin:25px 0 10px; }
+  footer { text-align:center; color:#888; font-size:0.85em; line-height:1.8; margin:20px 0 10px; }
+  footer a { color:#ffb74d; }
+  .leaflet-popup-content { font-size:0.95em; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⛺ 1687CAMP キャンプ場マップ</h1>
+  <p class="sub">広島在住、車椅子の長女と行く家族キャンプの記録。<br>行ったキャンプ場8件と、行きたい2件をピンでまとめました。</p>
+
+  <div id="map"></div>
+  <div class="legend">
+    <span><span class="dot" style="background:#43a047"></span>行った場所（8件）</span>
+    <span><span class="dot" style="background:#1e88e5"></span>行きたい場所（2件）</span>
+  </div>
+
+  <p class="sub">うちの場所選びで一番大事なのは「周りと距離が取れること」。<br>長女は障害の関係で夜眠れないことがあり、大きな声を出すこともあるので、<br>離れて張れる場所を選んでいます。車椅子での移動のしやすさも大事な条件です。</p>
+
+  <h2>🟢 行ったキャンプ場（8件）</h2>
+  <div id="visited-list"></div>
+
+  <h2>🔵 行きたいキャンプ場（2件）</h2>
+  <div id="wishlist-list"></div>
+
+  <a class="note-link" href="https://note.com/camp_/n/n8a313db1b003">📖 振り返り記事を読む（note）</a>
+
+  <footer>
+    1687CAMP｜使ってよかったキャンプギア<br>
+    <a href="https://note.com/camp_">note</a> ／ 個人の感想です。施設情報は公式サイトでご確認ください。
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const sites = [
+  { name:"西山高原キャンプ場", pref:"岡山県高梁市", addr:"岡山県高梁市備中町西山1314-1", lat:34.8460194, lng:133.3627369, status:"visited",
+    memo:"キャンプデビューの場所。知り合いとのグルソロキャンで、安いテントと卓上焚き火台で焼肉したのが始まり。備中湖の雲海が見れた。行ったのは1回だけど、機会があればまた行きたい。",
+    wheel:"デビュー時はソロだったので、車椅子目線では未確認。",
+    url:"https://www.nap-camp.com/okayama/10196" },
+  { name:"恐羅漢エコロジーキャンプ場", pref:"広島県安芸太田町", addr:"広島県山県郡安芸太田町横郷740-1", lat:34.60085042, lng:132.1430611, status:"visited",
+    memo:"近くの無料キャンプ場がいっぱいで、流れ着いて見つけた場所。フリーサイトのみで人が少なく、周りと離れて張れる。標高が高くて夏も涼しい。これからも何回も行く見込みの本命。",
+    wheel:"離れて張れるのが一番の強み。夜に声が出ても周りを気にしにくい。",
+    url:"http://www.osorakan.co.jp/" },
+  { name:"岩倉ファームパークキャンプ場", pref:"広島県廿日市市", addr:"広島県廿日市市津田856", lat:34.3676531, lng:132.1751811, status:"visited",
+    memo:"家から近くて安い。3回くらい泊まって、雪中キャンプもやった。ハイシーズンは人気で、張れずに諦めたことも。オフシーズンは快適。",
+    wheel:"混む時期は周りとの距離が取りにくい。行くならオフシーズン。",
+    url:"http://www.iwakuraonsen.com/" },
+  { name:"もみのき森林公園キャンプ場", pref:"広島県廿日市市", addr:"広島県廿日市市吉和1593-75", lat:34.4805372, lng:132.1780147, status:"visited",
+    memo:"電源サイトを使ってみたくて1回行った。高規格で快適だったけど、隣が夜遅くまで騒がしく、禁止のはずの花火もしていたので印象は今ひとつ。",
+    wheel:"設備は整っている分、区画が近く周りとの距離は取りにくい。",
+    url:"https://mominoki-shinrinkoen.jp/facility/campbbq/" },
+  { name:"大鬼谷オートキャンプ場", pref:"広島県庄原市", addr:"広島県庄原市高野町南257", lat:35.0300967, lng:132.9222825, status:"visited",
+    memo:"知り合いの家族とグループキャンプ。コテージ1棟＋区画2サイト。きれいで有名なキャンプ場だけど、幹事として複数サイトを1人で予約できないと言われたのが今も引っかかっている。",
+    wheel:"サイト自体はきれいで整っている。",
+    url:"https://ogidani.co.jp/" },
+  { name:"RECAMP別府志高湖", pref:"大分県別府市", addr:"大分県別府市東山4380-1", lat:33.2649376, lng:131.4524064, status:"visited",
+    memo:"週末をまたぐ出張のときに利用。湖畔の雰囲気は良かったけど、坂が多くて設営も寝るのも大変だった。",
+    wheel:"坂が多いので車椅子での移動は大変。場所選びでは要注意。",
+    url:"https://www.recamp.co.jp/recamp%E5%88%A5%E5%BA%9C%E5%BF%97%E9%AB%98%E6%B9%96" },
+  { name:"たまだキャンプ場（スポーツランドTAMADA）", pref:"広島市安佐北区", addr:"広島県広島市安佐北区大林町2137-2", lat:34.56012, lng:132.5588, status:"visited",
+    memo:"キャンプ未経験の知り合いと行った。サーキット併設で、昼間は車の音が気になった。個人的にはあまり好みじゃなかった。",
+    wheel:"音が気になる環境。静かに過ごしたい家族には向かないかも。",
+    url:"https://www.sl-tamada.com/tamadacamp/tamadacamp_info.html" },
+  { name:"柳瀬キャンプ場", pref:"広島市安佐北区", addr:"広島県広島市安佐北区可部町今井田686", lat:34.5035439, lng:132.48593, status:"visited",
+    memo:"デイキャンプのみ。予約不要でふらっと行けるのが魅力だけど、地面は石だらけ。",
+    wheel:"石の多い地面は車椅子には厳しい。",
+    url:"https://www.city.hiroshima.lg.jp/tourism-culture/sports/1021482/1020625.html" },
+  { name:"Island Camp 百島", pref:"広島県尾道市", addr:"広島県尾道市百島町2529", lat:34.38212, lng:133.26233, status:"wishlist",
+    memo:"フェリーで渡る非日常感に惹かれている。ネットや動画で見た雰囲気が良くて、行きたい場所の筆頭。",
+    wheel:"バリアフリー情報は未確認。行く前に電話で確認する予定。",
+    url:"https://momoshima-camp.com/" },
+  { name:"羽高湖森林公園キャンプ場", pref:"広島県府中市", addr:"広島県府中市諸毛町二反田3000", lat:34.5711256, lng:133.1813528, status:"wishlist",
+    memo:"紹介動画を見て雰囲気が良さそうだった。人気の場所らしく、週末は混みそう。",
+    wheel:"混雑具合と周りとの距離は、行ってみないと分からない。",
+    url:"https://fuchu-kanko.jp/recommended/recommended-1822/" }
+];
+
+const map = L.map('map').setView([34.55, 132.75], 8);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom: 18
+}).addTo(map);
+
+function pinIcon(color) {
+  return L.divIcon({
+    className: '',
+    html: '<div style="width:18px;height:18px;border-radius:50% 50% 50% 0;background:' + color + ';transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.5)"></div>',
+    iconSize: [18, 18], iconAnchor: [9, 18], popupAnchor: [0, -18]
+  });
+}
+
+const bounds = [];
+sites.forEach(s => {
+  const color = s.status === 'visited' ? '#43a047' : '#1e88e5';
+  const label = s.status === 'visited' ? '行った' : '行きたい';
+  L.marker([s.lat, s.lng], { icon: pinIcon(color) }).addTo(map)
+    .bindPopup('<b>' + s.name + '</b>（' + label + '）<br>' + s.pref + '<br><a href="' + s.url + '" target="_blank" rel="noopener">公式サイト</a>');
+  bounds.push([s.lat, s.lng]);
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    '<h3>' + s.name + '<span class="badge ' + s.status + '">' + label + '</span></h3>' +
+    '<p class="addr">' + s.addr + '</p>' +
+    '<p class="memo">' + s.memo + '</p>' +
+    '<p class="wheel">♿ 車椅子目線：' + s.wheel + '</p>' +
+    '<p class="links"><a href="' + s.url + '" target="_blank" rel="noopener">公式サイト</a>' +
+    '<a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(s.name + ' ' + s.addr) + '" target="_blank" rel="noopener">Googleマップで経路</a></p>';
+  document.getElementById(s.status === 'visited' ? 'visited-list' : 'wishlist-list').appendChild(card);
+});
+map.fitBounds(bounds, { padding: [30, 30] });
+</script>
+</body>
+</html>
